@@ -79,6 +79,71 @@ nav button {
   border-radius: 4px;
   color: #f4f9ff;
 }
+.quality {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.level {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  text-align: center;
+  top: var(--y);
+  left: 50%;
+  translate: -50% 0;
+  color: white;
+  background: #050b10d9;
+  border-radius: 3px;
+  pointer-events: auto;
+  line-height: 1.4;
+  padding: 4px 0;
+}
+.level > div {
+  min-width: 156px;
+}
+.level small {
+  display: block;
+  color: #d4dee8;
+  font-size: 12px;
+}
+.level button {
+  color: var(--accent);
+}
+.dialog .options {
+  display: flex;
+  gap: 19px;
+  align-items: center;
+}
+@media (max-width: 960px) {
+  .level {
+    top: calc(var(--y) + 54px);
+  }
+}
+@media (max-height: 450px) and (min-width: 670px) {
+  .level {
+    top: var(--y);
+  }
+}
+@media (min-height: 1350px) {
+  nav,
+  .level,
+  .dialog > * {
+    zoom: 1.6;
+  }
+}
+@media (max-height: 410px) {
+  .dialog h1 {
+    font-size: 23px;
+  }
+  .dialog button.primary {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+  .dialog p {
+    font-size: 13px;
+  }
+}
 @media (hover: hover) {
   button:hover {
     color: var(--accent);

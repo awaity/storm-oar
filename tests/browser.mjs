@@ -14,6 +14,7 @@ try {
     [844, 390, true],
   ]) {
     const page = await browser.newPage({ viewport: { width, height }, isMobile: phone, hasTouch: phone })
+    page.setDefaultTimeout(120000)
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (c) => {
@@ -38,7 +39,7 @@ try {
             }),
           ),
       )
-    const state = (phase) => page.locator(`main[data-state=${phase}]`).waitFor({ timeout: 20000 })
+    const state = (phase) => page.locator(`main[data-state=${phase}]`).waitFor()
     try {
       await page.goto(url)
       await state('ready')

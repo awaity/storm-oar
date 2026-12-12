@@ -11,10 +11,17 @@ import {
   Ship,
 } from '@lucide/vue'
 import Tools from './Tools.vue'
+import Level from './Level.vue'
+import { routes } from './game/voyage'
 import { useStage } from './game/stage'
 import { instruments, ocean } from './game/ocean'
 const hud = reactive(instruments())
 const {
+  level,
+  choose,
+  quality,
+  resolution,
+  cycleQuality,
   canvas,
   phase,
   start,
@@ -30,6 +37,7 @@ const {
   touch,
 } = useStage(
   'storm',
+  routes.length,
   (host) => ocean(host, hud),
   () => {},
 )
@@ -60,20 +68,30 @@ function paddle(event: PointerEvent) {
     />
     <Tools
       :playing="phase === 'playing'"
-      v-bind="{ muted, canExpand, full }"
+      v-bind="{ muted, canExpand, full, quality, resolution }"
+      @quality="cycleQuality"
       @pause="pause"
       @volume="volume"
       @expand="expand"
     />
     <section v-if="phase === 'ready'">
       <h1>风暴归航</h1>
+      <Level :level="level" :name="routes[level].name" :best="best" @choose="choose"
+        >{{ routes[level].harbor }} m · {{ routes[level].buoys.length }} 浮标</Level
+      >
       <button class="primary" @click="start"><Anchor />启航</button>
     </section>
     <template v-else-if="phase === 'playing'">
       <aside>
         <output><Compass />{{ hud.distance }} m</output>
         <div class="health"><Ship /><i v-for="n in 4" :key="n" :class="{ good: n <= hud.hp }" /></div>
+        <span>{{ hud.lanterns }} / {{ routes[level].buoys.length }} 浮标</span>
       </aside>
+      <div class="rhythm" :class="{ on: hud.inTime }">
+        <meter min="0" max="1" :value="hud.beat" />{{
+          hud.chain ? `合拍 ×${hud.chain}` : hud.squall ? '强横流' : `${hud.speed} m/s`
+        }}
+      </div>
       <div v-if="hud.heading && hud.distance < 25" class="guide">
         <ChevronLeft v-if="hud.heading < 0" />港口<ChevronRight v-if="hud.heading > 0" />
       </div>
@@ -103,13 +121,24 @@ function paddle(event: PointerEvent) {
         }}
       </h1>
       <p v-if="phase !== 'loading' && phase !== 'error'">
-        航行 {{ 272 - hud.distance }} 米　{{ hud.time.toFixed(1) }} 秒　浮标 {{ hud.lanterns }}/6
+        {{ routes[level].name }}　{{ routes[level].harbor - hud.distance }} 米　{{
+          hud.time.toFixed(1)
+        }}
+        秒<br />浮标 {{ hud.lanterns }}/{{ routes[level].buoys.length }}　最佳合拍 {{ hud.longest }}
       </p>
       <p v-if="best" class="best">最快归港　{{ best.toFixed(1) }} 秒</p>
       <button class="primary" v-if="phase === 'paused'" @click="start"><Play />继续</button>
       <button
+        class="primary"
+        v-if="phase === 'won' && level < routes.length - 1"
+        @click="choose(level + 1)"
+      >
+        下一关
+      </button>
+      <button v-if="['won', 'lost', 'paused'].includes(phase)" @click="choose(level)">返回选关</button>
+      <button
         v-if="phase !== 'loading' && phase !== 'error'"
-        :class="{ primary: phase !== 'paused' }"
+        :class="{ primary: phase === 'lost' || (phase === 'won' && level === routes.length - 1) }"
         @click="again"
       >
         <RotateCcw />重新启航
@@ -138,6 +167,52 @@ main {
 .bow {
   width: 100%;
   display: block;
+}
+.rhythm {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: var(--b);
+  font-weight: 700;
+  text-shadow: 0 1px 4px black;
+  text-align: center;
+  pointer-events: none;
+}
+.rhythm meter {
+  display: block;
+  width: 94px;
+  height: 9px;
+}
+meter::-webkit-meter-bar {
+  background: #09131dc4;
+  border: 0;
+}
+meter::-webkit-meter-optimum-value {
+  background: #aac3d1;
+}
+.rhythm.on {
+  color: var(--accent);
+}
+.on meter::-webkit-meter-optimum-value {
+  background: #ffce6b;
+}
+@media (any-pointer: coarse) {
+  .rhythm {
+    bottom: calc(var(--b) + 79px);
+  }
+}
+section :deep(.level) {
+  top: calc(10vh + 64px);
+}
+@media (max-height: 480px) {
+  section :deep(.level) {
+    top: calc(8vh + 41px);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  section :deep(.level) {
+    top: calc(16vh + 56px);
+  }
 }
 .oar {
   width: max(104%, 174vh);
@@ -168,6 +243,10 @@ h1 {
   background: #fbd598;
   box-shadow: 0 3px 20px #120a05ab;
   min-width: 139px;
+}
+@media(min-height:1350px){
+  h1, .primary, aside, .rhythm, .guide {zoom:1.8}
+  section :deep(.level) {top:calc(6.25vh + 78px)}
 }
 aside,
 .guide {

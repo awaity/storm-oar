@@ -4,7 +4,7 @@ import { Sound } from './sound'
 
 export type Phase = 'loading' | 'ready' | 'playing' | 'paused' | 'won' | 'lost' | 'error'
 export type Engine = {
-  reset(): void
+  reset(level: number): void
   frame(dt: number, playing: boolean): void
   resize(aspect: number): void
   key?(code: string): void
@@ -38,11 +38,20 @@ function save(key: string, n: number) {
     /* private storage unavailable */
   }
 }
-export function useStage(name: string, create: (host: Host) => Promise<Engine>, release: () => void) {
+export function useStage(
+  name: string,
+  levels: number,
+  create: (host: Host) => Promise<Engine>,
+  release: () => void,
+) {
   const canvas = ref<HTMLCanvasElement>()
   const phase = ref<Phase>('loading')
   const muted = ref(!!read(`${name}.mute`))
-  const best = ref(read(`${name}.best`))
+  const level = ref(0)
+  const recordKey = () => `${name}.v2.best.${level.value}`
+  const best = ref(read(recordKey()))
+  const quality = ref(clamp(Math.floor(read(`${name}.quality`)), 0, 2))
+  const resolution = ref('')
   const touch = ref(matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints > 0)
   const full = ref(false)
   const canExpand = !!document.fullscreenEnabled
@@ -58,7 +67,7 @@ export function useStage(name: string, create: (host: Host) => Promise<Engine>, 
   function start() {
     if (!engine) return
     sound.unlock()
-    if (phase.value !== 'paused') engine.reset()
+    if (phase.value !== 'paused') engine.reset(level.value)
     phase.value = 'playing'
   }
   function pause() {
@@ -68,10 +77,17 @@ export function useStage(name: string, create: (host: Host) => Promise<Engine>, 
     phase.value = 'ready'
     start()
   }
+  function choose(index: number) {
+    if (!engine || phase.value === 'playing') return
+    level.value = (index + levels) % levels
+    best.value = read(recordKey())
+    engine.reset(level.value)
+    phase.value = 'ready'
+  }
   function end(won: boolean, seconds: number) {
     if (won && (!best.value || best.value > seconds)) {
       best.value = seconds
-      save(`${name}.best`, seconds)
+      save(recordKey(), seconds)
     }
     phase.value = won ? 'won' : 'lost'
   }
@@ -110,12 +126,40 @@ export function useStage(name: string, create: (host: Host) => Promise<Engine>, 
     key(code)
     el.addEventListener('lostpointercapture', () => held.delete(code), { once: true })
   }
+  let scale = 1,
+    elapsed = 0,
+    frames = 0
   function resize() {
-    const w = innerWidth,
-      h = innerHeight
-    renderer?.setPixelRatio(Math.min(devicePixelRatio, 1.75, Math.sqrt(1920000 / (w * h))))
-    renderer?.setSize(w, h, false)
+    if (!renderer) return
+    const w = Math.max(1, innerWidth),
+      h = Math.max(1, innerHeight)
+    const gl = renderer.getContext()
+    const limit = Math.min(
+      gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+      renderer.capabilities.maxTextureSize,
+    )
+    const uhd = Math.min(3840 / Math.max(w, h), 2160 / Math.min(w, h), limit / Math.max(w, h))
+    const native = Math.min(
+      uhd,
+      devicePixelRatio,
+      Math.sqrt((touch.value ? 2600000 : 8294400) / (w * h)),
+    )
+    const ratio =
+      quality.value === 1
+        ? uhd
+        : quality.value === 2
+          ? Math.min(native, Math.sqrt(1200000 / (w * h)))
+          : native * scale
+    renderer.setDrawingBufferSize(w, h, ratio)
+    resolution.value = `${gl.drawingBufferWidth} × ${gl.drawingBufferHeight}`
     engine?.resize(w / h)
+  }
+  function cycleQuality() {
+    quality.value = (quality.value + 1) % 3
+    save(`${name}.quality`, quality.value)
+    scale = 1
+    frames = elapsed = 0
+    resize()
   }
   onMounted(async () => {
     try {
@@ -127,14 +171,26 @@ export function useStage(name: string, create: (host: Host) => Promise<Engine>, 
       resize()
       engine = await create({ renderer, sound, held, end, reduced })
       if (signal.aborted) return
-      engine.reset()
+      engine.reset(level.value)
       resize()
       phase.value = 'ready'
       let last = performance.now()
       function loop(now: number) {
-        const dt = Math.min(0.08, (now - last) / 1000)
+        const delta = Math.max(0, (now - last) / 1000)
+        const dt = Math.min(0.08, delta)
         last = now
         const running = phase.value === 'playing'
+        if (running && !quality.value && delta > 0 && delta < 0.25) {
+          elapsed += delta
+          if (++frames >= 90) {
+            const next = clamp(scale + (elapsed > 3 ? -0.1 : elapsed < 1.72 ? 0.05 : 0), 0.65, 1)
+            if (next !== scale) {
+              scale = next
+              resize()
+            }
+            elapsed = frames = 0
+          }
+        }
         if (running || phase.value === 'ready') engine!.frame(dt, running)
         handle = requestAnimationFrame(loop)
       }
@@ -173,6 +229,8 @@ export function useStage(name: string, create: (host: Host) => Promise<Engine>, 
           e.preventDefault()
         if (e.code === 'Escape' || e.code === 'KeyP') phase.value === 'paused' ? start() : pause()
         else if (e.code === 'KeyM') volume()
+        else if (phase.value === 'ready' && ['ArrowLeft', 'ArrowRight'].includes(e.code))
+          choose(level.value + (e.code === 'ArrowLeft' ? -1 : 1))
         else if (phase.value !== 'playing' && ['Enter', 'Space'].includes(e.code)) start()
         else key(e.code)
       },
@@ -188,6 +246,11 @@ export function useStage(name: string, create: (host: Host) => Promise<Engine>, 
     void sound.context?.close()
   })
   return {
+    level,
+    choose,
+    quality,
+    resolution,
+    cycleQuality,
     canvas,
     phase,
     muted,
