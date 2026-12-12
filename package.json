@@ -1,0 +1,31 @@
+{
+  "name": "storm-oar",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "packageManager": "pnpm@11.23.0",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc -p tsconfig.game.json && pnpm --dir tools exec vue-tsc -p ../tsconfig.json",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "build": "pnpm check && vite build",
+    "preview": "vite preview",
+    "smoke": "node tests/browser.mjs",
+    "deploy": "pnpm build && gh-pages -d dist --nojekyll"
+  },
+  "dependencies": {
+    "@lucide/vue": "1.91.0",
+    "three": "0.187.0",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-vue": "6.1.1",
+    "gh-pages": "6.3.0",
+    "playwright": "1.64.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

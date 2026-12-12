@@ -1,0 +1,4 @@
+packages:
+  - tools
+minimumReleaseAgeExclude:
+  - '@lucide/vue@1.91.0'

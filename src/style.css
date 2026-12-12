@@ -1,0 +1,177 @@
+* {
+  box-sizing: border-box;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  letter-spacing: 0;
+}
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: white;
+  font:
+    500 15px/1.5 system-ui,
+    'Microsoft YaHei',
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#app,
+main,
+canvas,
+.layer,
+.dialog {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+main {
+  --x: max(18px, env(safe-area-inset-right), env(safe-area-inset-left));
+  --y: max(14px, env(safe-area-inset-top));
+  --b: max(18px, env(safe-area-inset-bottom));
+  font-variant-numeric: tabular-nums;
+}
+.layer,
+img,
+svg {
+  pointer-events: none;
+}
+button {
+  border: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 40px;
+  min-height: 40px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+  pointer-events: auto;
+}
+button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+button:active {
+  filter: brightness(0.83);
+}
+svg {
+  width: 20px;
+  height: 20px;
+}
+nav {
+  position: absolute;
+  z-index: 4;
+  right: var(--x);
+  top: var(--y);
+  display: flex;
+  gap: 4px;
+}
+nav button {
+  background: #08111bb5;
+  border-radius: 4px;
+  color: #f4f9ff;
+}
+@media (hover: hover) {
+  button:hover {
+    color: var(--accent);
+  }
+  .primary:hover {
+    background: white;
+    color: #132027;
+  }
+}
+.primary {
+  color: #0d141b;
+  background: var(--accent);
+  padding: 12px 28px;
+  font-size: 17px;
+  font-weight: 800;
+}
+.dialog {
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #04080dd1;
+  text-align: center;
+  padding: 12px;
+  gap: 16px;
+}
+.dialog h1 {
+  margin: 0;
+  font-size: 34px;
+}
+.dialog p {
+  margin: 0;
+  color: #e9e6e1;
+}
+.dialog .best {
+  font-size: 14px;
+  color: var(--accent);
+}
+.dialog button:not(.primary) {
+  color: #f2f4f6;
+  font-size: 15px;
+}
+.pad {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid #fff9;
+  background: #030b1580;
+  bottom: var(--b);
+  width: 72px;
+  height: 72px;
+}
+.pad svg {
+  width: 30px;
+  height: 30px;
+}
+.pad:active,
+.pad.active {
+  color: var(--accent);
+  background: #111c2ad9;
+  border-color: currentColor;
+}
+@media (max-height: 500px), (max-width: 600px) {
+  main {
+    --y: max(8px, env(safe-area-inset-top));
+    --x: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --b: max(12px, env(safe-area-inset-bottom));
+  }
+  nav {
+    gap: 2px;
+  }
+  nav svg {
+    width: 17px;
+    height: 17px;
+  }
+  nav button {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .dialog {
+    gap: 10px;
+  }
+  .primary {
+    padding: 10px 22px;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
